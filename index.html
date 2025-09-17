@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cistercian Numeral SVG Generator</title>
+  <style>
+    :root{
+      --bg:#0b1020; --panel:#121a33; --ink:#f3f5ff; --muted:#9fb0d0; --accent:#6be3b4;
+      --danger:#ff6b6b; --border:rgba(255,255,255,0.12);
+    }
+    html,body{height:100%;}
+    body{margin:0; background:var(--bg); color:var(--ink); font:16px/1.4 system-ui, Segoe UI, Roboto, Helvetica, Arial, Apple Color Emoji, Noto Color Emoji, EmojiOne Color, sans-serif;}
+    .wrap{max-width:1000px; margin:0 auto; padding:24px;}
+    header{display:flex; align-items:center; gap:16px; margin-bottom:18px;}
+    h1{font-size:clamp(22px,2.6vw,32px); margin:0; letter-spacing:.2px}
+    .panel{background:var(--panel); border:1px solid var(--border); border-radius:16px; box-shadow:0 12px 40px rgba(0,0,0,.35);}
+    .controls{display:grid; grid-template-columns: 1.2fr .8fr .8fr .8fr .8fr auto; gap:10px; padding:16px; align-items:end;}
+    .controls label{display:block; font-size:.8rem; color:var(--muted); margin-bottom:6px}
+    input[type="number"], input[type="text"], select{width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#0e1530; color:var(--ink)}
+    input[type="color"]{height:40px; padding:0; border:none; background:transparent}
+    .btn{appearance:none; border:none; padding:10px 14px; border-radius:12px; background:var(--accent); color:#001410; font-weight:700; cursor:pointer}
+    .btn.secondary{background:#1f2c59; color:var(--ink); border:1px solid var(--border)}
+    .btn:active{transform:translateY(1px)}
+    .content{display:grid; grid-template-columns: 1.2fr .8fr; gap:16px; padding:16px}
+    .svgbox{display:flex; align-items:center; justify-content:center; background:#0a122b; border-radius:14px; border:1px dashed var(--border); padding:16px; min-height:380px}
+    .svgbox svg{max-width:100%; height:auto}
+    .side{display:grid; gap:12px}
+    details{border:1px solid var(--border); border-radius:12px; padding:10px 12px; background:#0d1531}
+    summary{cursor:pointer; color:var(--muted); font-weight:600}
+    .row{display:flex; gap:8px; align-items:center}
+    .badge{font-size:.75rem; padding:4px 8px; border-radius:999px; background:#233062; color:var(--ink); border:1px solid var(--border)}
+    footer{opacity:.75; margin-top:20px; font-size:.85rem}
+    .grid-toggle{display:flex; align-items:center; gap:6px}
+    .grid-toggle input{transform:translateY(1px)}
+    @media (max-width:850px){
+      .content{grid-template-columns: 1fr}
+      .controls{grid-template-columns: 1fr 1fr 1fr; grid-auto-rows:minmax(0,auto)}
+      .controls .span2{grid-column: span 2}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#6be3b4"/>
+            <stop offset="1" stop-color="#96d7ff"/>
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="24" height="24" rx="6" fill="url(#g)" opacity="0.25" />
+        <line x1="14" y1="4" x2="14" y2="24" stroke="url(#g)" stroke-width="3" stroke-linecap="round"/>
+        <path d="M14 14 L22 22 M14 14 L22 14" stroke="url(#g)" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>
+      <h1>Cistercian Numeral SVG Generator</h1>
+      <span class="badge">1–9 999</span>
+    </header>
+
+    <section class="panel">
+      <div class="controls">
+        <div>
+          <label for="num">Number (0–9999)</label>
+          <input id="num" type="number" inputmode="numeric" min="0" max="9999" value="1492" />
+        </div>
+        <div>
+          <label for="stroke">Stroke width</label>
+          <input id="stroke" type="number" min="1" max="40" value="6" />
+        </div>
+        <div>
+          <label for="cap">Stroke cap</label>
+          <select id="cap">
+            <option value="round" selected>round</option>
+            <option value="square">square</option>
+            <option value="butt">butt</option>
+          </select>
+        </div>
+        <div>
+          <label for="color">Stroke color</label>
+          <input id="color" type="color" value="#f3f5ff" />
+        </div>
+        <div class="grid-toggle">
+          <input id="grid" type="checkbox" />
+          <label for="grid">Show guide</label>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end">
+          <button id="render" class="btn">Render</button>
+          <button id="download" class="btn secondary">Download SVG</button>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="svgbox">
+          <div id="out"></div>
+        </div>
+        <div class="side">
+          <details open>
+            <summary>How it works</summary>
+            <p style="margin-top:8px; color:var(--muted)">Cistercian numerals place four copies of the <em>same nine</em> digit shapes around a central stave: bottom‑right = ones, top‑right = tens, bottom‑left = hundreds, top‑left = thousands. We draw the basic shapes for the ones position, then mirror them for the other three quadrants.</p>
+            <div class="row" style="flex-wrap:wrap; gap:12px">
+              <span class="badge">Units → bottom‑right</span>
+              <span class="badge">Tens → top‑right</span>
+              <span class="badge">Hundreds → bottom‑left</span>
+              <span class="badge">Thousands → top‑left</span>
+            </div>
+          </details>
+          <details>
+            <summary>Tips</summary>
+            <ul style="margin-top:8px; padding-left:18px; color:var(--muted)">
+              <li>Enter 0 to draw only the stave (historically there’s no separate zero glyph).</li>
+              <li>Toggle the guide to see the four quadrants and the 3×3 reference grid used to build strokes.</li>
+              <li>Use “Download SVG” to save the current numeral for print or design work.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Built for fun & education. Shapes follow a common modern vertical‑stave mapping of the Cistercian digits.
+    </footer>
+  </div>
+
+  <script>
+    // --- Geometry -----------------------------------------------------------
+    // We draw on a 300×300 box with a central stave. Base digit paths are
+    // defined for the bottom‑right (units) quadrant on a 3×3 grid, using
+    // points (x,y) with x∈{1,2} and y∈{0,1}. Then we mirror for other places.
+
+    const box = 300;                 // overall SVG size (square)
+    const pad = 20;                  // padding around drawing
+    const inner = box - 2*pad;       // drawable area
+
+    // Map symbolic grid coords to pixels
+    const toXY = (gx, gy) => [
+      pad + (gx/2) * inner,          // grid x: 0..2 → pixels
+      pad + (gy/3) * inner           // grid y: 0..3 → pixels
+    ];
+
+    // Base polyline definitions for digits 1..9 in the UNITS (bottom‑right) quadrant.
+    // Adapted from a common mapping: see README in page footer.
+    // Each entry is a sequence of points to connect (a single SVG path).
+    const baseUnits = {
+      1: [[1,0],[2,0]],               // short horizontal at bottom
+      2: [[1,1],[2,1]],               // short horizontal at mid
+      3: [[1,0],[2,1]],               // rising diagonal
+      4: [[1,1],[2,0]],               // falling diagonal
+      5: [[1,1],[2,0],[1,0]],         // V shape touching stave
+      6: [[2,0],[2,1]],               // short vertical at right
+      7: [[1,0],[2,0],[2,1]],         // └ then up
+      8: [[1,1],[2,1],[2,0]],         // ┌ then down
+      9: [[1,1],[2,1],[2,0],[1,0]]    // ┌┐┘
+    };
+
+    // Reflect a list of [x,y] points across the central stave (x→2-x)
+    const reflectX = pts => pts.map(([x,y]) => [2 - x, y]);
+    // Reflect across the horizontal center (y→3-y)
+    const reflectY = pts => pts.map(([x,y]) => [x, 3 - y]);
+
+    // For a given decimal position (0=units,1=tens,2=hundreds,3=thousands)
+    // return the corresponding point list for digit d using reflections.
+    const pointsFor = (pos, d) => {
+      if (d === 0) return null;
+      let pts = baseUnits[d];
+      if (!pts) return null;
+      if (pos === 1) pts = reflectX(pts);      // tens: mirror horizontally (to top‑right)
+      if (pos === 2) pts = reflectY(pts);      // hundreds: mirror vertically (to bottom‑left)
+      if (pos === 3) pts = reflectY(reflectX(pts)); // thousands: mirror both (to top‑left)
+      return pts;
+    };
+
+    // Build a single path string from grid points with current stroke settings
+    const pathFrom = (pts) => {
+      if (!pts || !pts.length) return '';
+      const [x0,y0] = toXY(pts[0][0], pts[0][1]);
+      let d = `M${x0.toFixed(2)},${y0.toFixed(2)}`;
+      for (let i=1; i<pts.length; i++){
+        const [x,y] = toXY(pts[i][0], pts[i][1]);
+        d += ` L${x.toFixed(2)},${y.toFixed(2)}`;
+      }
+      return d;
+    };
+
+    // Render the numeral for n (0–9999) into #out
+    function render(){
+      const n = Math.max(0, Math.min(9999, parseInt(num.value||'0',10)));
+      const sw = Math.max(1, Math.min(40, parseFloat(stroke.value||6)));
+      const cap = capSel.value;
+      const color = colorInp.value;
+      const showGrid = grid.checked;
+
+      const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox', `0 0 ${box} ${box}`);
+      svg.setAttribute('width', '100%');
+      svg.setAttribute('height','100%');
+
+      // Background (transparent by default)
+      const g = document.createElementNS(svg.namespaceURI,'g');
+      g.setAttribute('fill','none');
+      g.setAttribute('stroke', color);
+      g.setAttribute('stroke-width', sw);
+      g.setAttribute('stroke-linecap', cap);
+      g.setAttribute('stroke-linejoin', 'round');
+      svg.appendChild(g);
+
+      if (showGrid){
+        // subtle guide: quadrants + stave + 3×3 grid
+        const guide = document.createElementNS(svg.namespaceURI,'g');
+        guide.setAttribute('stroke', 'rgba(150,180,255,.25)');
+        guide.setAttribute('stroke-width', 1);
+        guide.setAttribute('stroke-linecap', 'butt');
+        // outer box
+        const rect = document.createElementNS(svg.namespaceURI,'rect');
+        rect.setAttribute('x', pad); rect.setAttribute('y', pad);
+        rect.setAttribute('width', inner); rect.setAttribute('height', inner);
+        rect.setAttribute('rx', 10); rect.setAttribute('fill', 'rgba(255,255,255,0.01)');
+        guide.appendChild(rect);
+        // grid lines
+        for (let i=0;i<=3;i++){
+          const [gx1,gy] = toXY(0,i);
+          const [gx2,gy2]= toXY(2,i);
+          const h = document.createElementNS(svg.namespaceURI,'line');
+          h.setAttribute('x1',gx1); h.setAttribute('y1',gy);
+          h.setAttribute('x2',gx2); h.setAttribute('y2',gy2);
+          guide.appendChild(h);
+        }
+        for (let i=0;i<=2;i++){
+          const [vx,vy1] = toXY(i,0);
+          const [vx2,vy2]= toXY(i,3);
+          const v = document.createElementNS(svg.namespaceURI,'line');
+          v.setAttribute('x1',vx); v.setAttribute('y1',vy1);
+          v.setAttribute('x2',vx2); v.setAttribute('y2',vy2);
+          guide.appendChild(v);
+        }
+        svg.appendChild(guide);
+      }
+
+      // Central stave
+      const [sx1,sy1] = toXY(1,0); const [sx2,sy2] = toXY(1,3);
+      const stave = document.createElementNS(svg.namespaceURI,'line');
+      stave.setAttribute('x1', sx1); stave.setAttribute('y1', sy1);
+      stave.setAttribute('x2', sx2); stave.setAttribute('y2', sy2);
+      g.appendChild(stave);
+
+      // Digits by position: units,tens,hundreds,thousands
+      const s = n.toString().padStart(4,'0').split('').reverse();
+      for (let pos=0; pos<4; pos++){
+        const d = parseInt(s[pos],10);
+        if (d===0) continue;
+        const pts = pointsFor(pos, d);
+        const dAttr = pathFrom(pts);
+        const path = document.createElementNS(svg.namespaceURI,'path');
+        path.setAttribute('d', dAttr);
+        g.appendChild(path);
+      }
+
+      out.innerHTML = '';
+      out.appendChild(svg);
+    }
+
+    // Download current SVG
+    function downloadSVG(){
+      const svg = document.querySelector('#out svg');
+      if (!svg){ alert('Nothing to download yet. Click Render.'); return; }
+      const blob = new Blob([new XMLSerializer().serializeToString(svg)], {type:'image/svg+xml'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const n = Math.max(0, Math.min(9999, parseInt(num.value||'0',10)));
+      a.href = url; a.download = `cistercian_${n}.svg`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    }
+
+    // Elements
+    const num = document.getElementById('num');
+    const stroke = document.getElementById('stroke');
+    const capSel = document.getElementById('cap');
+    const colorInp = document.getElementById('color');
+    const grid = document.getElementById('grid');
+    const renderBtn = document.getElementById('render');
+    const dlBtn = document.getElementById('download');
+    const out = document.getElementById('out');
+
+    renderBtn.addEventListener('click', render);
+    dlBtn.addEventListener('click', downloadSVG);
+    [num, stroke, capSel, colorInp, grid].forEach(el => el.addEventListener('input', render));
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>
